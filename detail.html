@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}{{ etf.NOME }} — ETF Screener Pro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb mb-1" style="font-size:0.8rem">
+            <li class="breadcrumb-item"><a href="/screener">Screener</a></li>
+            <li class="breadcrumb-item active">{{ etf.ISIN }}</li>
+        </ol>
+    </nav>
+    <h1 style="font-size:1.3rem">{{ etf.NOME }}</h1>
+    <span class="subtitle">
+        <span class="mono">{{ etf.ISIN }}</span> &mdash;
+        <span class="badge bg-light text-dark border">{{ etf.CATEGORIA }}</span>
+        <span class="badge bg-light text-dark border">{{ etf.ASSET_CLASS }}</span>
+    </span>
+</div>
+
+<!-- Score Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card" style="border-left-color: {% if etf.SCORE_FINALE is not none and etf.SCORE_FINALE >= 8 %}var(--score-high){% elif etf.SCORE_FINALE is not none and etf.SCORE_FINALE >= 4 %}var(--score-mid){% else %}var(--score-low){% endif %}">
+            <div class="kpi-label">Score Finale</div>
+            <div class="kpi-value">{{ "%.2f"|format(etf.SCORE_FINALE) if etf.SCORE_FINALE is not none else '—' }}</div>
+            <div class="kpi-sub">{{ etf.SCORE_BAND }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card">
+            <div class="kpi-label">Score Globale</div>
+            <div class="kpi-value">{{ "%.2f"|format(etf.SCORE_GLOBALE) if etf.SCORE_GLOBALE is not none else '—' }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card">
+            <div class="kpi-label">Score Categoria</div>
+            <div class="kpi-value">{{ "%.2f"|format(etf.SCORE_CATEGORIA) if etf.SCORE_CATEGORIA is not none else '—' }}</div>
+            <div class="kpi-sub">su {{ etf.N_ETF_CATEGORIA }} ETF nella cat.</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card" style="border-left-color: var(--score-mid)">
+            <div class="kpi-label">TER</div>
+            <div class="kpi-value">{{ "%.2f"|format(etf.TER) if etf.TER is not none else '—' }}%</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card">
+            <div class="kpi-label">AUM</div>
+            <div class="kpi-value">{{ "%.1f"|format(etf.AUM_MLN) if etf.AUM_MLN is not none else '—' }}M</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card kpi-card">
+            <div class="kpi-label">Spread</div>
+            <div class="kpi-value">{{ "%.4f"|format(etf.SPREAD) if etf.SPREAD is not none else '—' }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Details -->
+<div class="row g-3 mb-4">
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header">Punteggi per Parametro</div>
+            <div class="card-body">
+                <canvas id="detailRadar" style="height:320px"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">Dettagli e Metriche</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr><td class="text-muted" style="width:200px">ISIN</td><td class="mono">{{ etf.ISIN }}</td></tr>
+                        <tr><td class="text-muted">Categoria</td><td>{{ etf.CATEGORIA }}</td></tr>
+                        <tr><td class="text-muted">Asset Class</td><td>{{ etf.ASSET_CLASS }}</td></tr>
+                        <tr><td class="text-muted">Distribuzione</td><td>{{ etf.DISTRIBUZIONE or '—' }}</td></tr>
+                        <tr><td class="text-muted">Replica</td><td>{{ etf.REPLICA_METHOD or '—' }}</td></tr>
+                        <tr><td class="text-muted">Tracking Difference</td><td class="mono">{{ "%.6f"|format(etf.TRACKING_DIFF) if etf.TRACKING_DIFF is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">Tracking Error 1Y</td><td class="mono">{{ "%.6f"|format(etf.TE_1Y) if etf.TE_1Y is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">Tracking Error 3Y</td><td class="mono">{{ "%.6f"|format(etf.TE_3Y) if etf.TE_3Y is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">TER</td><td class="mono">{{ "%.2f"|format(etf.TER) if etf.TER is not none else '—' }}%</td></tr>
+                        <tr><td class="text-muted">Spread Medio</td><td class="mono">{{ "%.4f"|format(etf.SPREAD) if etf.SPREAD is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">AUM</td><td class="mono">{{ "%.1f"|format(etf.AUM_MLN) if etf.AUM_MLN is not none else '—' }} M€</td></tr>
+                        <tr>
+                            <td colspan="2" style="background:var(--slate-100); font-weight:600; font-size:0.75rem; text-transform:uppercase; color:var(--slate-500)">
+                                Punteggi Scoring Model (0-10)
+                            </td>
+                        </tr>
+                        <tr><td class="text-muted">P. Tracking Diff.</td><td>{{ "%.1f"|format(etf.P_TD) if etf.P_TD is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. Tracking Error</td><td>{{ "%.1f"|format(etf.P_TE) if etf.P_TE is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. TE 1Y</td><td>{{ "%.1f"|format(etf.P_TE_1Y) if etf.P_TE_1Y is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. TE 3Y</td><td>{{ "%.1f"|format(etf.P_TE_3Y) if etf.P_TE_3Y is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. Spread</td><td>{{ "%.1f"|format(etf.P_SPREAD) if etf.P_SPREAD is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. Replica</td><td>{{ "%.1f"|format(etf.P_REPLICA) if etf.P_REPLICA is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. AUM</td><td>{{ "%.1f"|format(etf.P_AUM) if etf.P_AUM is not none else '—' }}</td></tr>
+                        <tr><td class="text-muted">P. Commissioni</td><td>{{ "%.1f"|format(etf.P_COMM) if etf.P_COMM is not none else '—' }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Peers in same category -->
+<div class="card mb-4">
+    <div class="card-header">Top 10 nella stessa Categoria: {{ etf.CATEGORIA }}</div>
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>ISIN</th>
+                    <th>Nome</th>
+                    <th class="text-end">Score Finale</th>
+                    <th class="text-end">TER</th>
+                    <th class="text-end">AUM M€</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in peers %}
+                <tr class="{% if p.ISIN == etf.ISIN %}table-active{% endif %}">
+                    <td>{{ loop.index }}</td>
+                    <td class="mono" style="font-size:0.78rem"><a href="/etf/{{ p.ISIN }}" class="etf-name-link">{{ p.ISIN }}</a></td>
+                    <td><a href="/etf/{{ p.ISIN }}" class="etf-name-link">{{ p.NOME }}</a></td>
+                    <td class="text-end">
+                        {% if p.SCORE_FINALE is not none and p.SCORE_FINALE >= 8 %}
+                        <span class="score-badge score-high">{{ "%.2f"|format(p.SCORE_FINALE) }}</span>
+                        {% elif p.SCORE_FINALE is not none and p.SCORE_FINALE >= 4 %}
+                        <span class="score-badge score-mid">{{ "%.2f"|format(p.SCORE_FINALE) }}</span>
+                        {% elif p.SCORE_FINALE is not none %}
+                        <span class="score-badge score-low">{{ "%.2f"|format(p.SCORE_FINALE) }}</span>
+                        {% else %}
+                        <span class="score-badge score-na">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end mono">{{ "%.2f"|format(p.TER) if p.TER is not none else '—' }}%</td>
+                    <td class="text-end mono">{{ "%.1f"|format(p.AUM_MLN) if p.AUM_MLN is not none else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ETF = {{ etf|tojson }};
+
+// Radar chart for individual ETF
+const labels = ['Track. Diff.', 'TE 1Y', 'TE 3Y', 'Spread', 'Replica', 'AUM', 'Commissioni'];
+const keys = ['P_TD', 'P_TE_1Y', 'P_TE_3Y', 'P_SPREAD', 'P_REPLICA', 'P_AUM', 'P_COMM'];
+const values = keys.map(k => ETF[k] != null ? ETF[k] : 0);
+
+new Chart(document.getElementById('detailRadar'), {
+    type: 'radar',
+    data: {
+        labels: labels,
+        datasets: [{
+            label: 'Punteggio',
+            data: values,
+            borderColor: 'rgba(59, 130, 246, 0.8)',
+            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+            borderWidth: 2,
+            pointRadius: 5,
+            pointBackgroundColor: 'rgba(59, 130, 246, 1)',
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            r: {
+                min: 0, max: 10,
+                ticks: { stepSize: 2 },
+                pointLabels: { font: { size: 11, weight: '500' } },
+                grid: { color: 'rgba(0,0,0,0.06)' },
+            }
+        },
+        plugins: { legend: { display: false } }
+    }
+});
+</script>
+{% endblock %}
